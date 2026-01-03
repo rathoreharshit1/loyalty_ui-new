@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Points Management - TPAP Loyalty</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Points Management</h1>
+        
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/rules">Rules Management</a>
+            <a href="/transactions">Process Transaction</a>
+            <a href="/points">Points Management</a>
+            <a href="/campaigns">Campaigns</a>
+            <a href="/analytics">Analytics</a>
+        </nav>
+
+        <div class="content">
+            <div class="section">
+                <h2>Add Points</h2>
+                <form id="addPointsForm">
+                    <label>User ID:</label>
+                    <input type="text" id="addUserId" required placeholder="user_123">
+                    
+                    <label>Points:</label>
+                    <input type="number" id="addPoints" required placeholder="100">
+                    
+                    <label>Validity Days:</label>
+                    <input type="number" id="validityDays" value="365">
+                    
+                    <button type="submit">Add Points</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>Redeem Points</h2>
+                <form id="redeemPointsForm">
+                    <label>User ID:</label>
+                    <input type="text" id="redeemUserId" required placeholder="user_123">
+                    
+                    <label>Points to Redeem:</label>
+                    <input type="number" id="redeemPoints" required placeholder="50">
+                    
+                    <button type="submit">Redeem Points</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>Operation Result</h2>
+                <div id="pointsResult">
+                    <p>Perform an operation to see results here</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        document.getElementById('addPointsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                user_id: document.getElementById('addUserId').value,
+                points: parseInt(document.getElementById('addPoints').value),
+                validity_days: parseInt(document.getElementById('validityDays').value)
+            };
+
+            const resultDiv = document.getElementById('pointsResult');
+            resultDiv.innerHTML = '<p>Processing...</p>';
+
+            try {
+                const response = await fetch('/api/points/add', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                let html = '<h3>Add Points Result</h3>';
+                html += `<p><strong>Status:</strong> ${result.message}</p>`;
+                
+                if (result.data) {
+                    html += `<pre>${JSON.stringify(result.data, null, 2)}</pre>`;
+                }
+
+                if (result.status_code === 200) {
+                    showMessage('Points added successfully', 'success');
+                } else {
+                    showMessage('Error: ' + result.message, 'error');
+                }
+
+                resultDiv.innerHTML = html;
+                e.target.reset();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                showMessage('Error: ' + error.message, 'error');
+            }
+        });
+
+        document.getElementById('redeemPointsForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                user_id: document.getElementById('redeemUserId').value,
+                points: parseInt(document.getElementById('redeemPoints').value)
+            };
+
+            const resultDiv = document.getElementById('pointsResult');
+            resultDiv.innerHTML = '<p>Processing...</p>';
+
+            try {
+                const response = await fetch('/api/points/redeem', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                let html = '<h3>Redeem Points Result</h3>';
+                html += `<p><strong>Status:</strong> ${result.message}</p>`;
+                
+                if (result.data) {
+                    html += `<pre>${JSON.stringify(result.data, null, 2)}</pre>`;
+                }
+
+                if (result.status_code === 200) {
+                    showMessage('Points redeemed successfully', 'success');
+                } else {
+                    showMessage('Error: ' + result.message, 'error');
+                }
+
+                resultDiv.innerHTML = html;
+                e.target.reset();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                showMessage('Error: ' + error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

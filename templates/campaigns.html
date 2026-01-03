@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Campaigns - TPAP Loyalty</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Campaign Management</h1>
+        
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/rules">Rules Management</a>
+            <a href="/transactions">Process Transaction</a>
+            <a href="/points">Points Management</a>
+            <a href="/campaigns">Campaigns</a>
+            <a href="/analytics">Analytics</a>
+        </nav>
+
+        <div class="content">
+            <div class="section">
+                <h2>Create Campaign</h2>
+                <form id="createCampaignForm">
+                    <label>Campaign Name:</label>
+                    <input type="text" id="campaignName" required placeholder="New Year Sale">
+                    
+                    <label>Voucher Value (₹):</label>
+                    <input type="number" id="voucherValue" required placeholder="200">
+                    
+                    <label>Expiry Days:</label>
+                    <input type="number" id="expiryDays" value="30">
+                    
+                    <label>Points Required:</label>
+                    <input type="number" id="pointsRequired" value="0">
+                    
+                    <button type="submit">Create Campaign</button>
+                </form>
+                <div id="campaignResult"></div>
+            </div>
+
+            <div class="section">
+                <h2>Generate Vouchers</h2>
+                <form id="generateVouchersForm">
+                    <label>Campaign ID:</label>
+                    <input type="text" id="genCampaignId" required placeholder="campaign_id_here">
+                    
+                    <label>Number of Vouchers:</label>
+                    <input type="number" id="voucherCount" value="10" min="1" max="1000">
+                    
+                    <button type="submit">Generate Vouchers</button>
+                </form>
+                <div id="voucherResult"></div>
+            </div>
+
+            <div class="section">
+                <h2>View Vouchers</h2>
+                <button onclick="loadVouchers()">Load Vouchers</button>
+                <div id="vouchersList"></div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        document.getElementById('createCampaignForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                name: document.getElementById('campaignName').value,
+                value: parseFloat(document.getElementById('voucherValue').value),
+                expiry_days: parseInt(document.getElementById('expiryDays').value),
+                points_required: parseInt(document.getElementById('pointsRequired').value)
+            };
+
+            const resultDiv = document.getElementById('campaignResult');
+            resultDiv.innerHTML = '<p>Creating campaign...</p>';
+
+            try {
+                const response = await fetch('/api/campaigns/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.status_code === 200 && result.data) {
+                    resultDiv.innerHTML = `
+                        <h3>Campaign Created!</h3>
+                        <p><strong>Campaign ID:</strong> ${result.data.campaign_id}</p>
+                        <p>Use this ID to generate vouchers</p>
+                    `;
+                    showMessage('Campaign created successfully', 'success');
+                    document.getElementById('genCampaignId').value = result.data.campaign_id;
+                } else {
+                    resultDiv.innerHTML = `<p class="error">Error: ${result.message}</p>`;
+                    showMessage('Error: ' + result.message, 'error');
+                }
+
+                e.target.reset();
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                showMessage('Error: ' + error.message, 'error');
+            }
+        });
+
+        document.getElementById('generateVouchersForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const data = {
+                campaign_id: document.getElementById('genCampaignId').value,
+                count: parseInt(document.getElementById('voucherCount').value)
+            };
+
+            const resultDiv = document.getElementById('voucherResult');
+            resultDiv.innerHTML = '<p>Generating vouchers...</p>';
+
+            try {
+                const response = await fetch('/api/campaigns/generate-vouchers', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.status_code === 200 && result.data) {
+                    resultDiv.innerHTML = `
+                        <h3>Vouchers Generated!</h3>
+                        <p><strong>Count:</strong> ${result.data.generated}</p>
+                        <p><strong>Campaign ID:</strong> ${result.data.campaign_id}</p>
+                    `;
+                    showMessage('Vouchers generated successfully', 'success');
+                    loadVouchers();
+                } else {
+                    resultDiv.innerHTML = `<p class="error">Error: ${result.message}</p>`;
+                    showMessage('Error: ' + result.message, 'error');
+                }
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                showMessage('Error: ' + error.message, 'error');
+            }
+        });
+
+        async function loadVouchers() {
+            const listDiv = document.getElementById('vouchersList');
+            listDiv.innerHTML = '<p>Loading vouchers...</p>';
+
+            try {
+                const response = await fetch('/api/vouchers/list');
+                const result = await response.json();
+                
+                if (result.data && result.data.vouchers) {
+                    if (result.data.vouchers.length === 0) {
+                        listDiv.innerHTML = '<p>No vouchers found</p>';
+                    } else {
+                        let html = `<p>Total Vouchers: ${result.data.count || result.data.vouchers.length}</p>`;
+                        html += '<table><tr><th>Code</th><th>Value</th><th>Status</th><th>Campaign</th></tr>';
+                        result.data.vouchers.slice(0, 50).forEach(v => {
+                            html += `<tr>
+                                <td>${v.code}</td>
+                                <td>₹${v.value}</td>
+                                <td>${v.status}</td>
+                                <td>${v.campaign_id}</td>
+                            </tr>`;
+                        });
+                        html += '</table>';
+                        listDiv.innerHTML = html;
+                    }
+                } else {
+                    listDiv.innerHTML = '<p>No vouchers data available</p>';
+                }
+            } catch (error) {
+                listDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

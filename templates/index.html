@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TPAP Loyalty Program - Dashboard</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>TPAP Loyalty Program Dashboard</h1>
+        
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/rules">Rules Management</a>
+            <a href="/transactions">Process Transaction</a>
+            <a href="/points">Points Management</a>
+            <a href="/campaigns">Campaigns</a>
+            <a href="/analytics">Analytics</a>
+        </nav>
+
+        <div class="content">
+            <h2>Welcome to TPAP Loyalty System</h2>
+            
+            <div class="info-box">
+                <h3>System Overview</h3>
+                <p>This demo application demonstrates the TPAP Loyalty Program functionality.</p>
+                <ul>
+                    <li><strong>Rules Management:</strong> Create and manage reward rules</li>
+                    <li><strong>Transaction Processing:</strong> Process customer transactions and apply rewards</li>
+                    <li><strong>Points Management:</strong> Add or redeem customer points</li>
+                    <li><strong>Campaigns:</strong> Create voucher campaigns</li>
+                    <li><strong>Analytics:</strong> View system statistics and reports</li>
+                </ul>
+            </div>
+
+            <div class="quick-actions">
+                <h3>Quick Actions</h3>
+                <button onclick="location.href='/transactions'">Process Transaction</button>
+                <button onclick="location.href='/rules'">View Rules</button>
+                <button onclick="location.href='/analytics'">View Analytics</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

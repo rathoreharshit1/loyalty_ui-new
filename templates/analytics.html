@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Analytics - TPAP Loyalty</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Analytics Dashboard</h1>
+        
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/rules">Rules Management</a>
+            <a href="/transactions">Process Transaction</a>
+            <a href="/points">Points Management</a>
+            <a href="/campaigns">Campaigns</a>
+            <a href="/analytics">Analytics</a>
+        </nav>
+
+        <div class="content">
+            <div class="section">
+                <h2>Reward Statistics</h2>
+                <button onclick="loadRewardStats()">Load Stats</button>
+                <div id="rewardStats"></div>
+            </div>
+
+            <div class="section">
+                <h2>Top Users by Points</h2>
+                <label>Limit:
+                    <input type="number" id="topUsersLimit" value="10" min="1" max="100">
+                </label>
+                <button onclick="loadTopUsers()">Load Top Users</button>
+                <div id="topUsers"></div>
+            </div>
+
+            <div class="section">
+                <h2>User Reward History</h2>
+                <label>User ID:
+                    <input type="text" id="userRewardsId" placeholder="user_123">
+                </label>
+                <button onclick="loadUserRewards()">Load User Rewards</button>
+                <div id="userRewards"></div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        async function loadRewardStats() {
+            const statsDiv = document.getElementById('rewardStats');
+            statsDiv.innerHTML = '<p>Loading...</p>';
+
+            try {
+                const response = await fetch('/api/analytics/reward-stats');
+                const result = await response.json();
+                
+                if (result.data && result.data.stats) {
+                    if (result.data.stats.length === 0) {
+                        statsDiv.innerHTML = '<p>No reward statistics available</p>';
+                    } else {
+                        let html = '<table><tr><th>Rule</th><th>Count</th></tr>';
+                        result.data.stats.forEach(stat => {
+                            html += `<tr>
+                                <td>${stat._id || 'Unknown'}</td>
+                                <td>${stat.count}</td>
+                            </tr>`;
+                        });
+                        html += '</table>';
+                        statsDiv.innerHTML = html;
+                    }
+                } else {
+                    statsDiv.innerHTML = '<p>No data available</p>';
+                }
+            } catch (error) {
+                statsDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        async function loadTopUsers() {
+            const limit = document.getElementById('topUsersLimit').value;
+            const usersDiv = document.getElementById('topUsers');
+            usersDiv.innerHTML = '<p>Loading...</p>';
+
+            try {
+                const response = await fetch(`/api/analytics/top-users?limit=${limit}`);
+                const result = await response.json();
+                
+                if (result.data && result.data.top_users) {
+                    if (result.data.top_users.length === 0) {
+                        usersDiv.innerHTML = '<p>No users found</p>';
+                    } else {
+                        let html = '<table><tr><th>Rank</th><th>User ID</th><th>Available Points</th><th>Total Points</th></tr>';
+                        result.data.top_users.forEach((user, index) => {
+                            html += `<tr>
+                                <td>${index + 1}</td>
+                                <td>${user.user_id}</td>
+                                <td>${user.available_points || 0}</td>
+                                <td>${user.total_points || 0}</td>
+                            </tr>`;
+                        });
+                        html += '</table>';
+                        usersDiv.innerHTML = html;
+                    }
+                } else {
+                    usersDiv.innerHTML = '<p>No data available</p>';
+                }
+            } catch (error) {
+                usersDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        async function loadUserRewards() {
+            const userId = document.getElementById('userRewardsId').value;
+            if (!userId) {
+                showMessage('Please enter a User ID', 'error');
+                return;
+            }
+
+            const rewardsDiv = document.getElementById('userRewards');
+            rewardsDiv.innerHTML = '<p>Loading...</p>';
+
+            try {
+                const response = await fetch(`/api/analytics/user-rewards?user_id=${userId}`);
+                const result = await response.json();
+                
+                if (result.data && result.data.rewards) {
+                    if (result.data.rewards.length === 0) {
+                        rewardsDiv.innerHTML = `<p>No rewards found for user ${userId}</p>`;
+                    } else {
+                        let html = `<p>Total Rewards: ${result.data.count || result.data.rewards.length}</p>`;
+                        html += '<table><tr><th>Rule</th><th>Reward Type</th><th>Details</th><th>Date</th></tr>';
+                        result.data.rewards.slice(0, 50).forEach(reward => {
+                            html += `<tr>
+                                <td>${reward.rule || 'N/A'}</td>
+                                <td>${reward.reward_type || 'N/A'}</td>
+                                <td>${JSON.stringify(reward.reward_details || {})}</td>
+                                <td>${reward.created ? new Date(reward.created).toLocaleString() : 'N/A'}</td>
+                            </tr>`;
+                        });
+                        html += '</table>';
+                        rewardsDiv.innerHTML = html;
+                    }
+                } else {
+                    rewardsDiv.innerHTML = '<p>No data available</p>';
+                }
+            } catch (error) {
+                rewardsDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Load reward stats on page load
+        document.addEventListener('DOMContentLoaded', loadRewardStats);
+    </script>
+</body>
+</html>

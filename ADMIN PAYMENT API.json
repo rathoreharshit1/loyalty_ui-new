@@ -1,0 +1,338 @@
+#-- ADMIN PAYMENT API: 
+
+Ledger APIs
+1️⃣ add_points
+Request
+{
+  "action": "add_points",
+  "user_id": "user123",
+  "points": 100,
+  "validity_days": 365,
+  "idempotency_key": "add-user123-100-001"
+}
+
+Success Response
+{
+  "status_code": 200,
+  "message": "Points Added",
+  "data": {
+    "points_added": 100,
+    "ledger_id": "9a8f7c2e-...",
+    "user_id": "user123"
+  }
+}
+
+2️⃣ redeem_points
+Request
+{
+  "action": "redeem_points",
+  "user_id": "user123",
+  "points": 50,
+  "idempotency_key": "redeem-user123-50-001"
+}
+
+Success Response
+{
+  "status_code": 200,
+  "message": "Points Redeemed",
+  "data": {
+    "points_redeemed": 50,
+    "user_id": "user123",
+    "ledger_entries_updated": [
+      {
+        "ledger_id": "abc123",
+        "points_used": 50
+      }
+    ]
+  }
+}
+
+Error (insufficient points)
+{
+  "status_code": 400,
+  "message": "Insufficient points",
+  "details": {
+    "available": 20,
+    "requested": 50
+  }
+}
+
+3️⃣ run_expiry
+Request
+{
+  "action": "run_expiry"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Expiry Completed",
+  "data": {
+    "expired_records": 12,
+    "total_points_expired": 430
+  }
+}
+
+Marketplace APIs
+4️⃣ market_list
+Request
+{
+  "action": "market_list",
+  "merchant_id": "amazon",
+  "category": "giftcards"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Success",
+  "data": {
+    "vouchers": [
+      {
+        "voucher_id": "v123",
+        "value": 500,
+        "points_required": 250
+      }
+    ],
+    "count": 1
+  }
+}
+
+5️⃣ market_redeem
+Request
+{
+  "action": "market_redeem",
+  "user_id": "user123",
+  "voucher_id": "v123",
+  "idempotency_key": "voucher-user123-v123"
+}
+
+Success Response
+{
+  "status_code": 200,
+  "message": "Voucher Redeemed",
+  "data": {
+    "voucher_code": "VC-A7F9K2Q1",
+    "order_id": "order123",
+    "expires": "2026-02-01T00:00:00Z"
+  }
+}
+
+Rules APIs
+6️⃣ create_rule
+Request
+{
+  "action": "create_rule",
+  "rule_name": "Signup Bonus",
+  "conditions": {
+    "event": "signup"
+  },
+  "actions": {
+    "add_points": 100
+  }
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Rule Created",
+  "data": {
+    "rule_id": "rule-123"
+  }
+}
+
+7️⃣ update_rule
+Request
+{
+  "action": "update_rule",
+  "rule_id": "rule-123",
+  "priority": 1,
+  "enabled": true
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Rule Updated",
+  "data": {
+    "rule_id": "rule-123"
+  }
+}
+
+8️⃣ toggle_rule
+Request
+{
+  "action": "toggle_rule",
+  "rule_id": "rule-123"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Rule Toggled",
+  "data": {
+    "rule_id": "rule-123",
+    "enabled": false
+  }
+}
+
+9️⃣ delete_rule
+Request
+{
+  "action": "delete_rule",
+  "rule_id": "rule-123"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Rule Deleted",
+  "data": {
+    "rule_id": "rule-123"
+  }
+}
+
+🔟 list_rules
+Request
+{
+  "action": "list_rules"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Success",
+  "data": {
+    "rules": [],
+    "count": 0
+  }
+}
+
+Analytics APIs
+1️⃣1️⃣ reward_stats
+Request
+{
+  "action": "reward_stats"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Success",
+  "data": {
+    "stats": [
+      { "_id": "Signup Bonus", "count": 120 }
+    ]
+  }
+}
+
+1️⃣2️⃣ user_rewards
+Request
+{
+  "action": "user_rewards",
+  "user_id": "user123"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Success",
+  "data": {
+    "rewards": [],
+    "count": 0
+  }
+}
+
+1️⃣3️⃣ top_users
+Request
+{
+  "action": "top_users",
+  "limit": 5
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Success",
+  "data": {
+    "top_users": [
+      {
+        "user_id": "user123",
+        "available_points": 500,
+        "total_points": 1000
+      }
+    ],
+    "count": 1
+  }
+}
+
+1️⃣4️⃣ expired_today
+Request
+{
+  "action": "expired_today"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Success",
+  "data": {
+    "expired_today": 25
+  }
+}
+
+Campaign APIs
+1️⃣5️⃣ create_campaign
+Request
+{
+  "action": "create_campaign",
+  "name": "Diwali Offer",
+  "value": 500,
+  "expiry_days": 30,
+  "points_required": 250
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Campaign Created",
+  "data": {
+    "campaign_id": "camp-123"
+  }
+}
+
+1️⃣6️⃣ generate_bulk_vouchers
+Request
+{
+  "action": "generate_bulk_vouchers",
+  "campaign_id": "camp-123",
+  "count": 100
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Bulk Vouchers Created",
+  "data": {
+    "generated": 100,
+    "campaign_id": "camp-123"
+  }
+}
+
+1️⃣7️⃣ list_vouchers
+Request
+{
+  "action": "list_vouchers",
+  "campaign_id": "camp-123",
+  "status": "active"
+}
+
+Response
+{
+  "status_code": 200,
+  "message": "Voucher List",
+  "data": {
+    "vouchers": [],
+    "count": 0
+  }
+}

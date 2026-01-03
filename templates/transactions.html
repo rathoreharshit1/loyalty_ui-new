@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Process Transaction - TPAP Loyalty</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>Process Transaction</h1>
+        
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/rules">Rules Management</a>
+            <a href="/transactions">Process Transaction</a>
+            <a href="/points">Points Management</a>
+            <a href="/campaigns">Campaigns</a>
+            <a href="/analytics">Analytics</a>
+        </nav>
+
+        <div class="content">
+            <div class="section">
+                <h2>Submit Transaction</h2>
+                <form id="transactionForm">
+                    <label>User ID:</label>
+                    <input type="text" id="userId" required placeholder="user_123">
+                    
+                    <label>Transaction Amount (₹):</label>
+                    <input type="number" id="amount" required placeholder="1000" step="0.01">
+                    
+                    <button type="submit">Process Transaction</button>
+                </form>
+            </div>
+
+            <div class="section">
+                <h2>Transaction Result</h2>
+                <div id="transactionResult">
+                    <p>Submit a transaction to see results here</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        document.getElementById('transactionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const transactionData = {
+                user_id: document.getElementById('userId').value,
+                amount: parseFloat(document.getElementById('amount').value)
+            };
+
+            const resultDiv = document.getElementById('transactionResult');
+            resultDiv.innerHTML = '<p>Processing...</p>';
+
+            try {
+                const response = await fetch('/api/transaction/process', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(transactionData)
+                });
+                
+                const result = await response.json();
+                
+                let html = '<h3>Transaction Processed</h3>';
+                html += `<p><strong>Status:</strong> ${result.status}</p>`;
+                html += `<p><strong>User ID:</strong> ${result.user_id || transactionData.user_id}</p>`;
+                html += `<p><strong>Transaction ID:</strong> ${result.transaction_id || 'N/A'}</p>`;
+                
+                if (result.rewards_applied && result.rewards_applied.length > 0) {
+                    html += '<h4>Rewards Applied:</h4>';
+                    html += '<ul>';
+                    result.rewards_applied.forEach(reward => {
+                        html += `<li><strong>${reward.rule}:</strong> ${JSON.stringify(reward.reward)}</li>`;
+                    });
+                    html += '</ul>';
+                } else {
+                    html += '<p>No rewards applied</p>';
+                }
+
+                if (result.error) {
+                    html += `<p class="error">Error: ${result.error}</p>`;
+                }
+
+                resultDiv.innerHTML = html;
+                showMessage('Transaction processed successfully', 'success');
+                
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                showMessage('Error processing transaction: ' + error.message, 'error');
+            }
+        });
+    </script>
+</body>
+</html>

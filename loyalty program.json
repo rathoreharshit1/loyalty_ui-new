@@ -1,0 +1,191 @@
+🟢 Base Request Format (COMMON)
+Request (API Gateway body)
+{
+  "idempotency_key": "txn-10001",
+  "transaction": {
+    "_id": "txn-10001",
+    "user_id": "user123",
+    "amount": 2500
+  }
+}
+
+Required fields
+Field	Required
+transaction._id	✅
+transaction.user_id	✅
+transaction.amount	✅
+idempotency_key	⚠️ strongly recommended
+🟢 Base Success Response (COMMON)
+{
+  "status": "success",
+  "rewards_applied": [],
+  "total_rewards": 0,
+  "user_id": "user123",
+  "transaction_id": "txn-10001",
+  "request_id": "aws-request-id",
+  "timestamp": "2026-01-03T10:15:22.123Z"
+}
+
+📘 CASES BY RULE TYPE
+
+Each rule below assumes:
+
+Rule is enabled
+
+Conditions are satisfied
+
+Rule exists in rules collection
+
+1️⃣ Transaction Reward (transaction_reward)
+Rule example
+{
+  "rule_name": "Earn 1 point per ₹100",
+  "conditions": {
+    "min_amount": 100
+  },
+  "actions": {
+    "type": "transaction_reward",
+    "points_per_rupee": 0.01
+  }
+}
+
+Result
+{
+  "rule": "Earn 1 point per ₹100",
+  "reward": {
+    "points_added": 25,
+    "status": "success"
+  },
+  "timestamp": "2026-01-03T10:15:22.456Z"
+}
+
+2️⃣ High Value Purchase Bonus (high_value_purchase)
+Rule example
+{
+  "rule_name": "High Value Bonus",
+  "conditions": {
+    "min_amount": 2000
+  },
+  "actions": {
+    "type": "high_value_purchase",
+    "bonus_points": 200
+  }
+}
+
+Result
+{
+  "rule": "High Value Bonus",
+  "reward": {
+    "points_added": 200,
+    "status": "success"
+  },
+  "timestamp": "2026-01-03T10:15:22.489Z"
+}
+
+3️⃣ Weekly Bonus (weekly_bonus)
+Rule example
+{
+  "rule_name": "Weekly Loyalty Bonus",
+  "conditions": {
+    "min_transactions_in_week": 5
+  },
+  "actions": {
+    "type": "weekly_bonus",
+    "bonus_points": 100
+  }
+}
+
+Result
+{
+  "rule": "Weekly Loyalty Bonus",
+  "reward": {
+    "points_added": 100,
+    "status": "success"
+  },
+  "timestamp": "2026-01-03T10:15:22.522Z"
+}
+
+4️⃣ Voucher Reward (voucher)
+Rule example
+{
+  "rule_name": "Festival Voucher",
+  "conditions": {
+    "min_amount": 3000
+  },
+  "actions": {
+    "type": "voucher",
+    "voucher_value": 500,
+    "expiry_days": 30
+  }
+}
+
+Result
+{
+  "rule": "Festival Voucher",
+  "reward": {
+    "_id": "65a9f...",
+    "user_id": "user123",
+    "value": 500,
+    "expires": "2026-02-02T00:00:00Z",
+    "status": "active"
+  },
+  "timestamp": "2026-01-03T10:15:22.601Z"
+}
+
+5️⃣ Probability Reward (probability)
+5️⃣A — Probability NOT triggered
+Rule example
+{
+  "rule_name": "Lucky Draw",
+  "actions": {
+    "type": "probability",
+    "probability": 0.2,
+    "reward_type": "points",
+    "points": 100
+  }
+}
+
+Result
+{
+  "rule": "Lucky Draw",
+  "reward": {
+    "probability": "not_triggered",
+    "roll": 0.73
+  },
+  "timestamp": "2026-01-03T10:15:22.650Z"
+}
+
+5️⃣B — Probability → Points
+{
+  "rule": "Lucky Draw",
+  "reward": {
+    "points_added": 100,
+    "status": "success"
+  },
+  "timestamp": "2026-01-03T10:15:22.661Z"
+}
+
+5️⃣C — Probability → Voucher
+{
+  "rule": "Lucky Draw",
+  "reward": {
+    "_id": "vch123",
+    "value": 250,
+    "expires": "2026-02-01T00:00:00Z",
+    "status": "active"
+  },
+  "timestamp": "2026-01-03T10:15:22.679Z"
+}
+
+5️⃣D — Probability → Cashback (logical only)
+{
+  "rule": "Lucky Draw",
+  "reward": {
+    "cashback": 50,
+    "status": "success"
+  },
+  "timestamp": "2026-01-03T10:15:22.690Z"
+}
+
+
+⚠️ Cashback is logical only — no persistence in DB.

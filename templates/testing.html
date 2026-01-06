@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Testing Suite - TPAP Loyalty</title>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Testing Suite</h1>
+        
+        <nav>
+            <a href="/">Dashboard</a>
+            <a href="/rules">Rules Management</a>
+            <a href="/transactions">Process Transaction</a>
+            <a href="/points">Points Management</a>
+            <a href="/campaigns">Campaigns</a>
+            <a href="/analytics">Analytics</a>
+            <a href="/testing">Testing Suite</a>
+        </nav>
+
+        <div class="content">
+            <!-- Health Check Section -->
+            <div class="section">
+                <h2>🏥 System Health Check</h2>
+                <button onclick="checkHealth()">Check Services Health</button>
+                <div id="healthResult"></div>
+            </div>
+
+            <!-- Quick Demo Setup -->
+            <div class="section">
+                <h2>⚡ Quick Demo Setup</h2>
+                <p>Creates sample rules, test users, and processes transactions automatically</p>
+                <button onclick="setupDemo()">Setup Complete Demo</button>
+                <div id="demoResult"></div>
+            </div>
+
+            <!-- Create Sample Rules -->
+            <div class="section">
+                <h2>📋 Create Sample Rules</h2>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button onclick="createSampleRule('transaction_reward')">Transaction Reward Rule</button>
+                    <button onclick="createSampleRule('high_value')">High Value Bonus Rule</button>
+                    <button onclick="createSampleRule('weekly_bonus')">Weekly Bonus Rule</button>
+                    <button onclick="createSampleRule('voucher')">Voucher Rule</button>
+                </div>
+                <div id="sampleRuleResult"></div>
+            </div>
+
+            <!-- Dummy Transactions -->
+            <div class="section">
+                <h2>💳 Run Dummy Transactions</h2>
+                <form id="dummyTransactionForm">
+                    <label>User ID:</label>
+                    <input type="text" id="dummyUserId" placeholder="test_user_001" value="test_user_001">
+                    
+                    <label>Number of Transactions (max 5):</label>
+                    <input type="number" id="dummyCount" value="5" min="1" max="5">
+                    
+                    <button type="submit">Run Dummy Transactions</button>
+                </form>
+                <div id="dummyTxnResult"></div>
+            </div>
+
+            <!-- Test Individual Scenarios -->
+            <div class="section">
+                <h2>🎯 Test Specific Scenarios</h2>
+                
+                <h3>Scenario 1: Small Purchase (₹500)</h3>
+                <button onclick="testScenario('small')">Test Small Purchase</button>
+                <div id="scenario1"></div>
+
+                <h3>Scenario 2: Medium Purchase (₹3000)</h3>
+                <button onclick="testScenario('medium')">Test Medium Purchase</button>
+                <div id="scenario2"></div>
+
+                <h3>Scenario 3: High Value Purchase (₹10000)</h3>
+                <button onclick="testScenario('high')">Test High Value Purchase</button>
+                <div id="scenario3"></div>
+            </div>
+
+            <!-- Test Points Lifecycle -->
+            <div class="section">
+                <h2>🔄 Test Complete Points Lifecycle</h2>
+                <button onclick="testPointsLifecycle()">Test Points Add → Redeem → Check Balance</button>
+                <div id="lifecycleResult"></div>
+            </div>
+
+            <!-- Test Campaign Flow -->
+            <div class="section">
+                <h2>🎁 Test Campaign Flow</h2>
+                <button onclick="testCampaignFlow()">Create Campaign → Generate Vouchers → List</button>
+                <div id="campaignFlowResult"></div>
+            </div>
+
+            <!-- API Testing Console -->
+            <div class="section">
+                <h2>🔧 Custom API Test</h2>
+                <form id="customApiForm">
+                    <label>Endpoint:</label>
+                    <select id="apiEndpoint">
+                        <option value="/api/rules/list">List Rules</option>
+                        <option value="/api/analytics/reward-stats">Reward Stats</option>
+                        <option value="/api/analytics/top-users">Top Users</option>
+                        <option value="/api/vouchers/list">List Vouchers</option>
+                        <option value="/api/points/expiry">Run Points Expiry</option>
+                    </select>
+                    
+                    <label>Method:</label>
+                    <select id="apiMethod">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                    </select>
+                    
+                    <button type="submit">Execute</button>
+                </form>
+                <div id="customApiResult"></div>
+            </div>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script src="/static/script.js"></script>
+    <script>
+        // Health Check
+        async function checkHealth() {
+            const resultDiv = document.getElementById('healthResult');
+            resultDiv.innerHTML = '<p>Checking services...</p>';
+
+            try {
+                const response = await fetch('/api/test/health');
+                const result = await response.json();
+                
+                let html = '<h3>Health Status:</h3><ul>';
+                for (const [service, status] of Object.entries(result)) {
+                    const emoji = status === 'ok' ? '✅' : '❌';
+                    html += `<li>${emoji} <strong>${service}:</strong> ${status}</li>`;
+                }
+                html += '</ul>';
+                
+                resultDiv.innerHTML = html;
+                
+                const allOk = Object.values(result).every(v => v === 'ok');
+                showMessage(allOk ? 'All services healthy!' : 'Some services have issues', allOk ? 'success' : 'error');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Setup Demo
+        async function setupDemo() {
+            const resultDiv = document.getElementById('demoResult');
+            resultDiv.innerHTML = '<p>Setting up demo environment...</p>';
+
+            try {
+                const response = await fetch('/api/test/setup-demo', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                
+                const result = await response.json();
+                
+                let html = '<h3>Demo Setup Complete!</h3>';
+                html += `<p>✅ Rules Created: ${result.rules_created.length}</p>`;
+                html += `<p>✅ Test Users: ${result.test_users.length}</p>`;
+                html += `<p>✅ Transactions Processed: ${result.transactions.length}</p>`;
+                html += '<details><summary>View Details</summary>';
+                html += `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+                html += '</details>';
+                
+                resultDiv.innerHTML = html;
+                showMessage('Demo setup completed!', 'success');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+                showMessage('Demo setup failed', 'error');
+            }
+        }
+
+        // Create Sample Rule
+        async function createSampleRule(type) {
+            const resultDiv = document.getElementById('sampleRuleResult');
+            resultDiv.innerHTML = '<p>Creating sample rule...</p>';
+
+            try {
+                const response = await fetch('/api/test/create-sample-rule', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({type: type})
+                });
+                
+                const result = await response.json();
+                
+                let html = '<h3>Rule Created!</h3>';
+                html += `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+                
+                resultDiv.innerHTML = html;
+                showMessage(`${type} rule created`, 'success');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Dummy Transactions
+        document.getElementById('dummyTransactionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const count = parseInt(document.getElementById('dummyCount').value);
+
+            const resultDiv = document.getElementById('dummyTxnResult');
+            resultDiv.innerHTML = '<p>Processing transactions...</p>';
+
+            // Generate unique user ID for each run
+            const data = {
+                user_id: `test_user_${Date.now()}`, // Unique user each time
+                count: count
+            };
+
+            try {
+                const response = await fetch('/api/test/dummy-transactions', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                let html = '<h3>Transactions Processed</h3>';
+                html += `<p>Total: ${result.transactions_processed}</p>`;
+                html += '<table><tr><th>Amount</th><th>Rewards</th><th>Status</th></tr>';
+
+                result.results.forEach(txn => {
+                    const rewards = txn.result.rewards_applied || [];
+                    const status = txn.result.status || 'N/A';
+                    html += `<tr>
+                        <td>₹${txn.amount}</td>
+                        <td>${rewards.length} rewards</td>
+                        <td>${status}</td>
+                    </tr>`;
+                });
+
+                html += '</table>';
+                html += '<details><summary>View Full Details</summary>';
+                html += `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+                html += '</details>';
+
+                resultDiv.innerHTML = html;
+                showMessage('Dummy transactions completed', 'success');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        });
+
+        // Test Scenarios
+        async function testScenario(type) {
+            const amounts = {
+                'small': 500,
+                'medium': 3000,
+                'high': 10000
+            };
+            
+            const divIds = {
+                'small': 'scenario1',
+                'medium': 'scenario2',
+                'high': 'scenario3'
+            };
+            
+            const resultDiv = document.getElementById(divIds[type]);
+            resultDiv.innerHTML = '<p>Processing...</p>';
+
+            try {
+                const response = await fetch('/api/transaction/process', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        user_id: `scenario_${type}_user`,
+                        amount: amounts[type]
+                    })
+                });
+                
+                const result = await response.json();
+                
+                let html = `<p><strong>Amount:</strong> ₹${amounts[type]}</p>`;
+                html += `<p><strong>Status:</strong> ${result.status}</p>`;
+                html += `<p><strong>Rewards Applied:</strong> ${result.total_rewards || 0}</p>`;
+                
+                if (result.rewards_applied && result.rewards_applied.length > 0) {
+                    html += '<ul>';
+                    result.rewards_applied.forEach(r => {
+                        html += `<li>${r.rule}: ${JSON.stringify(r.reward)}</li>`;
+                    });
+                    html += '</ul>';
+                }
+                
+                resultDiv.innerHTML = html;
+                showMessage(`${type} scenario tested`, 'success');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Test Points Lifecycle
+        async function testPointsLifecycle() {
+            const resultDiv = document.getElementById('lifecycleResult');
+            const userId = 'lifecycle_test_user';
+            let html = '';
+            
+            resultDiv.innerHTML = '<p>Testing points lifecycle...</p>';
+
+            try {
+                // Step 1: Add points
+                html += '<h3>Step 1: Adding 500 points</h3>';
+                const addResponse = await fetch('/api/points/add', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({user_id: userId, points: 500, validity_days: 365})
+                });
+                const addResult = await addResponse.json();
+                html += `<p>✅ Points added: ${JSON.stringify(addResult.data)}</p>`;
+
+                // Step 2: Check user in top users
+                html += '<h3>Step 2: Checking user balance</h3>';
+                const topResponse = await fetch('/api/analytics/top-users?limit=10');
+                const topResult = await topResponse.json();
+                const user = topResult.data.top_users.find(u => u.user_id === userId);
+                html += `<p>✅ Current balance: ${user ? user.available_points : 'User not in top 10'} points</p>`;
+
+                // Step 3: Redeem points
+                html += '<h3>Step 3: Redeeming 200 points</h3>';
+                const redeemResponse = await fetch('/api/points/redeem', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({user_id: userId, points: 200})
+                });
+                const redeemResult = await redeemResponse.json();
+                html += `<p>✅ Points redeemed: ${JSON.stringify(redeemResult.data)}</p>`;
+
+                // Step 4: Final balance
+                html += '<h3>Step 4: Final balance check</h3>';
+                const finalResponse = await fetch('/api/analytics/top-users?limit=10');
+                const finalResult = await finalResponse.json();
+                const finalUser = finalResult.data.top_users.find(u => u.user_id === userId);
+                html += `<p>✅ Final balance: ${finalUser ? finalUser.available_points : 'User not in top 10'} points</p>`;
+                html += `<p><strong>Expected: 300 points (500 - 200)</strong></p>`;
+
+                resultDiv.innerHTML = html;
+                showMessage('Points lifecycle test completed', 'success');
+            } catch (error) {
+                html += `<p class="error">Error: ${error.message}</p>`;
+                resultDiv.innerHTML = html;
+            }
+        }
+
+        // Test Campaign Flow
+        async function testCampaignFlow() {
+            const resultDiv = document.getElementById('campaignFlowResult');
+            let html = '';
+            
+            resultDiv.innerHTML = '<p>Testing campaign flow...</p>';
+
+            try {
+                // Step 1: Create campaign
+                html += '<h3>Step 1: Creating Campaign</h3>';
+                const createResponse = await fetch('/api/campaigns/create', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        name: 'Test Campaign ' + new Date().getTime(),
+                        value: 250,
+                        expiry_days: 30,
+                        points_required: 100
+                    })
+                });
+                const createResult = await createResponse.json();
+                const campaignId = createResult.data.campaign_id;
+                html += `<p>✅ Campaign created: ${campaignId}</p>`;
+
+                // Step 2: Generate vouchers
+                html += '<h3>Step 2: Generating 10 Vouchers</h3>';
+                const genResponse = await fetch('/api/campaigns/generate-vouchers', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({campaign_id: campaignId, count: 10})
+                });
+                const genResult = await genResponse.json();
+                html += `<p>✅ Vouchers generated: ${genResult.data.generated}</p>`;
+
+                // Step 3: List vouchers
+                html += '<h3>Step 3: Listing Vouchers</h3>';
+                const listResponse = await fetch(`/api/vouchers/list?campaign_id=${campaignId}`);
+                const listResult = await listResponse.json();
+                html += `<p>✅ Vouchers found: ${listResult.data.count}</p>`;
+                html += '<details><summary>View Vouchers</summary>';
+                html += `<pre>${JSON.stringify(listResult.data.vouchers.slice(0, 3), null, 2)}</pre>`;
+                html += '</details>';
+
+                resultDiv.innerHTML = html;
+                showMessage('Campaign flow test completed', 'success');
+            } catch (error) {
+                html += `<p class="error">Error: ${error.message}</p>`;
+                resultDiv.innerHTML = html;
+            }
+        }
+
+        // Custom API Test
+        document.getElementById('customApiForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const endpoint = document.getElementById('apiEndpoint').value;
+            const method = document.getElementById('apiMethod').value;
+            const resultDiv = document.getElementById('customApiResult');
+            
+            resultDiv.innerHTML = '<p>Executing...</p>';
+
+            try {
+                const options = {
+                    method: method,
+                    headers: {'Content-Type': 'application/json'}
+                };
+                
+                if (method === 'POST') {
+                    options.body = JSON.stringify({});
+                }
+                
+                const response = await fetch(endpoint, options);
+                const result = await response.json();
+                
+                let html = `<h3>Response from ${endpoint}</h3>`;
+                html += `<pre>${JSON.stringify(result, null, 2)}</pre>`;
+                
+                resultDiv.innerHTML = html;
+                showMessage('API test completed', 'success');
+            } catch (error) {
+                resultDiv.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        });
+
+        // Auto-run health check on page load
+        document.addEventListener('DOMContentLoaded', checkHealth);
+    </script>
+</body>
+</html>
